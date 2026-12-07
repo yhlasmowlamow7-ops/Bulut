@@ -33,7 +33,9 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
+      # Android SDK ubuntu-latest-de eýýäm bar, diňe lisenziýalary kabul edýäris
+      - name: SDK lisenziýalary
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
       - uses: gradle/actions/setup-gradle@v4
         with:
