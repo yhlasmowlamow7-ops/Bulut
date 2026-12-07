@@ -1,0 +1,52 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Repo-da zip bar bolsa özi açýar (BulutTV-apk-project.zip), ýok bolsa repo-nyň özünden gurýar
+      - name: Zip-i aç we taslamany tap
+        run: |
+          mkdir -p /tmp/proj
+          zipfile=$(ls *.zip 2>/dev/null | head -n1 || true)
+          if [ -n "$zipfile" ]; then
+            echo "Zip tapyldy: $zipfile"
+            unzip -q -o "$zipfile" -d /tmp/proj
+          else
+            echo "Zip ýok, repo-nyň özi ulanylýar"
+            cp -r . /tmp/proj
+          fi
+          settings=$(find /tmp/proj -name settings.gradle.kts | head -n1)
+          if [ -z "$settings" ]; then
+            echo "settings.gradle.kts tapylmady"; exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$settings")" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+
+      - name: APK gur
+        run: |
+          cd "$PROJECT_DIR"
+          gradle assembleDebug --no-daemon
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/out/BulutTV.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BulutTV-apk
+          path: out/BulutTV.apk
